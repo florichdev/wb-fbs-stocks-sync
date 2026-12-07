@@ -1,0 +1,33 @@
+# Environment and secrets (NEVER commit!)
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Runtime state, private exchange files, databases and logs
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+data/stocks.csv
+data/marking_codes.txt
+logs/
+*.log
+*.jsonl
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.zip
