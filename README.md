@@ -1,9 +1,9 @@
 # WB FBS Stocks Sync
 
 [![CI](https://github.com/florichdev/wb-fbs-stocks-sync/actions/workflows/ci.yml/badge.svg)](https://github.com/florichdev/wb-fbs-stocks-sync/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-Dashboard-009688?logo=fastapi&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-blue)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-Dashboard-009688?style=flat-square&logo=fastapi&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-18181B?style=flat-square)
 
 > **English Summary:** Fault-tolerant Python service (`FastAPI` + `httpx` + `Pydantic v2` + `SQLite`) for multi-warehouse Wildberries FBS stock synchronization and Chestny ZNAK (`SGTIN`) marking automation. Handles dirty CSV exports, active FBS order subtraction, batching with rate-limits/retries, 409 batch bisection, zero-stock Circuit Breaker protection, `SecretStr` log redaction, `--dry-run` mode, and a real-time monitoring web dashboard. Covered by **24 unit & integration tests (`pytest`)** with GitHub Actions CI.
 
