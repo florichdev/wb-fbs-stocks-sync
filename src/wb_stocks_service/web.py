@@ -5,9 +5,10 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
+import hmac
 from typing import Any, Callable, Optional
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.responses import HTMLResponse
 
 from .config import Settings
@@ -1670,6 +1671,29 @@ def create_app(
 
     app = FastAPI(title="WB FBS Stocks Sync", version="1.0.0", lifespan=lifespan)
 
+    def _require_api_key(
+        authorization: Optional[str] = Header(default=None),
+        x_api_key: Optional[str] = Header(default=None, alias="X-API-Key"),
+    ) -> None:
+        expected = settings.web_api_key.get_secret_value() if settings.web_api_key else ""
+        if not expected:
+            return
+        provided = ""
+        if authorization:
+            scheme, _, token = authorization.partition(" ")
+            if scheme.lower() == "bearer" and token:
+                provided = token.strip()
+        if not provided and x_api_key:
+            provided = x_api_key.strip()
+        if not provided or not hmac.compare_digest(provided, expected):
+            raise HTTPException(
+                status_code=401,
+                detail="Требуется корректный API-ключ (Authorization: Bearer или X-API-Key)",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+    api_auth = [Depends(_require_api_key)]
+
     @app.get("/", response_class=HTMLResponse)
     def dashboard() -> str:
         return DASHBOARD_HTML
@@ -1684,15 +1708,15 @@ def create_app(
             "latest_run_id": latest.run_id if latest else None,
         }
 
-    @app.get("/api/status")
+    @app.get("/api/status", dependencies=api_auth)
     def api_status() -> dict[str, Any]:
         latest = storage.get_latest_run()
         return {
             "config": {
                 "warehouse_name": settings.wb_warehouse_name,
                 "warehouse_aliases": settings.warehouse_alias_map(),
-                "stocks_csv_path": str(settings.stocks_csv_path),
-                "marking_codes_path": str(settings.marking_codes_path) if settings.marking_codes_path else None,
+                "stocks_csv_path": settings.stocks_csv_path.name,
+                "marking_codes_path": settings.marking_codes_path.name if settings.marking_codes_path else None,
                 "sync_interval_seconds": settings.sync_interval_seconds,
                 "file_stale_max_age_seconds": settings.file_stale_max_age_seconds,
                 "delta_sync_enabled": settings.delta_sync_enabled,
@@ -1701,19 +1725,19 @@ def create_app(
             "marking_assignments": storage.list_marking_assignments(),
         }
 
-    @app.get("/api/runs")
+    @app.get("/api/runs", dependencies=api_auth)
     def api_runs(limit: int = Query(default=20, ge=1, le=200)) -> dict[str, Any]:
         runs = storage.list_runs(limit=limit)
         return {"runs": [_serialize_report(r) for r in runs]}
 
-    @app.get("/api/runs/{run_id}")
+    @app.get("/api/runs/{run_id}", dependencies=api_auth)
     def api_run_detail(run_id: int) -> dict[str, Any]:
         run = storage.get_run(run_id)
         if run is None:
             raise HTTPException(status_code=404, detail="Проход не найден")
         return {"run": _serialize_report(run)}
 
-    @app.post("/api/sync")
+    @app.post("/api/sync", dependencies=api_auth)
     def api_sync(
         force_full: bool = Query(default=False),
         confirm: bool = Query(default=False),
@@ -1731,7 +1755,7 @@ def create_app(
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         return {"run": _serialize_report(report)}
 
-    @app.post("/api/confirm")
+    @app.post("/api/confirm", dependencies=api_auth)
     def api_confirm() -> dict[str, Any]:
         latest = storage.get_latest_run()
         if latest is None or latest.status != RunStatus.NEEDS_CONFIRMATION or not latest.file_hash:

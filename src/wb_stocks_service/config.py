@@ -77,6 +77,10 @@ class Settings(BaseSettings):
     log_backup_count: int = Field(default=5, ge=1, le=50)
     web_host: str = Field(default="127.0.0.1")
     web_port: int = Field(default=8000, ge=1, le=65535)
+    web_api_key: Optional[SecretStr] = Field(
+        default=None,
+        description="Optional Bearer / X-API-Key token protecting /api/* endpoints",
+    )
 
     # Optional alert webhook
     alert_webhook_url: Optional[str] = Field(default=None)
@@ -86,7 +90,13 @@ class Settings(BaseSettings):
     def _strip_trailing_slash(cls, v: str) -> str:
         return v.strip().rstrip("/")
 
-    @field_validator("wb_warehouse_id", "alert_webhook_url", "marking_codes_path", mode="before")
+    @field_validator(
+        "wb_warehouse_id",
+        "alert_webhook_url",
+        "marking_codes_path",
+        "web_api_key",
+        mode="before",
+    )
     @classmethod
     def _empty_str_to_none(cls, v):
         if isinstance(v, str) and not v.strip():
